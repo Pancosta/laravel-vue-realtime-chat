@@ -1,135 +1,72 @@
-# Real-Time Chat Application (Laravel + Vue + Docker)
+# Real-Time Chat (Laravel + Vue + Docker)
 
-Proof of Concept (POC) de uma aplicação de chat em tempo real utilizando Laravel, Vue.js, Soketi e NGINX, totalmente containerizada com Docker Compose.
+Proof of concept of a real-time chat: Laravel receives messages through a REST endpoint and broadcasts them over WebSockets (Soketi, Pusher protocol) to a Vue 3 front-end. The whole stack runs with Docker Compose.
 
-O projeto foi desenvolvido para demonstrar comunicação em tempo real utilizando WebSockets em uma arquitetura moderna baseada em containers, proporcionando um ambiente de desenvolvimento portátil, isolado e reproduzível em qualquer máquina.
+![Laravel](https://img.shields.io/badge/Laravel_12-FF2D20?style=flat-square&logo=laravel&logoColor=white)
+![Vue.js](https://img.shields.io/badge/Vue.js_3-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
+![Soketi](https://img.shields.io/badge/Soketi-WebSockets-000000?style=flat-square)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
+![NGINX](https://img.shields.io/badge/NGINX-009639?style=flat-square&logo=nginx&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL_8-4479A1?style=flat-square&logo=mysql&logoColor=white)
 
-## Funcionalidades
+**Live demo:** [pancosta.noprumo.workers.dev/realtime-chat](https://pancosta.noprumo.workers.dev/realtime-chat/) (open it in two tabs to see messages arrive in real time)
 
-* Chat em tempo real utilizando WebSockets
-* Comunicação instantânea entre usuários
-* Backend desenvolvido com Laravel
-* Frontend desenvolvido com Vue.js 3 e Vite
-* Infraestrutura totalmente containerizada
-* Proxy reverso com NGINX
-* Banco de dados MySQL
-* Servidor WebSocket com Soketi
+## How it works
 
-## Tecnologias Utilizadas
-
-### Backend
-
-* Laravel
-
-### Frontend
-
-* Vue.js 3
-* Vite
-
-### Infraestrutura
-
-* Docker
-* Docker Compose
-* NGINX
-* Soketi
-
-### Banco de Dados
-
-* MySQL
-
-## Requisitos
-
-Antes de iniciar, certifique-se de possuir:
-
-* Git
-* Docker
-* Docker Compose
-
-> Não é necessário instalar PHP, Composer, Node.js ou npm localmente, pois todo o ambiente é executado através dos containers Docker.
-
-## Clonando o Projeto
-
-```bash
-git clone <url-do-repositorio>
-cd nome-do-projeto
+```
+Vue 3 (Laravel Echo + pusher-js) ──POST /api/messages──► Laravel ──broadcast MessageSent──► Soketi
+        ▲                                                                                      │
+        └─────────────────────── WebSocket, channel "chat" ◄────────────────────────────────────┘
 ```
 
-## Configuração do Ambiente
+1. The front-end sends the message to `POST /api/messages`.
+2. `MessageController` validates the input, stores the message and broadcasts `MessageSent` on the public `chat` channel to the other clients (`toOthers()`).
+3. Soketi (an open-source, Pusher-compatible server) pushes the event to every connected client.
 
-Entre na pasta do backend:
+## Tech stack
+
+| Area | Tools |
+|---|---|
+| Backend | Laravel 12, broadcasting (Pusher driver) |
+| Frontend | Vue 3, Vite, Laravel Echo, pusher-js |
+| Real time | Soketi |
+| Infrastructure | Docker Compose, NGINX (reverse proxy) |
+| Database | MySQL 8 |
+
+## Services (Docker Compose)
+
+| Service | Role |
+|---|---|
+| `nginx` | Reverse proxy, entry point on port 8080 |
+| `backend` | Laravel API |
+| `frontend` | Vue app |
+| `db` | MySQL database |
+| `soketi` | WebSocket server |
+
+## Getting started
+
+Requirements: Git, Docker and Docker Compose. PHP, Composer and Node.js are not needed on the host.
 
 ```bash
-cd backend
-```
-
-Copie o arquivo de configuração:
-
-```bash
-cp .env.example .env
-```
-
-Retorne para a pasta raiz do projeto:
-
-```bash
-cd ..
-```
-
-## Construindo e Iniciando os Containers
-
-Execute o comando abaixo para construir as imagens e iniciar todos os serviços:
-
-```bash
+git clone https://github.com/Pancosta/laravel-vue-realtime-chat.git
+cd laravel-vue-realtime-chat
+cp backend/.env.example backend/.env
 docker compose up --build -d
-```
-
-Na primeira execução, o processo pode levar alguns minutos enquanto as imagens necessárias são baixadas e configuradas.
-
-## Configuração Inicial da Aplicação
-
-Após os containers estarem em execução, execute os comandos abaixo.
-
-### Gerar a Chave da Aplicação
-
-```bash
 docker compose exec backend php artisan key:generate
-```
-
-### Executar as Migrations
-
-```bash
 docker compose exec backend php artisan migrate
 ```
 
-## Acessando a Aplicação
+Open `http://localhost:8080`. If port 8080 is busy, change the mapping in `docker-compose.yml`.
 
-Após a conclusão da instalação, a aplicação estará disponível em:
+## Project goal
 
-```text
-http://localhost:8080
-```
+Study and demonstrate WebSocket communication, Laravel + Vue integration, container-based environments with Docker Compose and Soketi as an open-source alternative to Pusher.
 
-Caso a porta 8080 esteja em uso, altere o mapeamento de portas no arquivo `docker-compose.yml`.
+## Status
 
-## Estrutura dos Serviços
+Proof of concept, finished. No automated tests.
 
-O ambiente é composto pelos seguintes containers:
+## Authors
 
-* Backend Laravel
-* Frontend Vue.js
-* Banco de Dados MySQL
-* Servidor WebSocket Soketi
-* NGINX (Proxy Reverso)
-
-## Objetivo do Projeto
-
-Este projeto foi desenvolvido como uma prova de conceito para estudar e demonstrar:
-
-* Comunicação em tempo real com WebSockets
-* Integração Laravel + Vue.js
-* Arquiteturas baseadas em containers
-* Orquestração de serviços com Docker Compose
-* Utilização do Soketi como alternativa open source ao Pusher
-
-## Autor
-
-Desenvolvido por Gustavo Dantas e Thomaz Rodrigues.
+Gustavo Dantas and Thomaz Rodrigues.
